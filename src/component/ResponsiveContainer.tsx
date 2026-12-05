@@ -256,6 +256,13 @@ const SizeDetectorContainer = forwardRef<HTMLDivElement | null, Props>(
  * This component uses the {@link https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver ResizeObserver} API to monitor changes to the size of its parent element.
  * If you need to support older browsers that do not support this API, you may need to include a polyfill.
  *
+ * When `width` or `height` is a percentage, the chart size is read from the parent element.
+ * If the parent element has no definite size in that dimension, the measured size is 0 and no chart is rendered.
+ * This also applies to print: if a `@media print` stylesheet sets `height: auto` or `height: 0`
+ * on an ancestor and removes its definite height, the chart is not rendered in the printed page.
+ * To keep the chart when printing, give an ancestor a definite height inside `@media print`,
+ * set a numeric `height`, or set `aspect`.
+ *
  * @see {@link https://recharts.github.io/en-US/guide/sizes/ Chart size guide}
  *
  * @provides ResponsiveContainerContext
