@@ -17,6 +17,14 @@ import * as ComponentStories from './ResponsiveContainer.stories';
   This component uses the ResizeObserver API to monitor changes to the size of its parent element. If you need to
   support older browsers that do not support this API, you may need to include a polyfill.
 </p>
+<p>
+  When <code>width</code> or <code>height</code> is a percentage, the chart size is read from the parent element. If the
+  parent element has no definite size in that dimension, the measured size is 0 and no chart is rendered. This also
+  applies to print: if a <code>@media print</code> stylesheet sets <code>height: auto</code> or <code>height: 0</code>
+  on an ancestor and removes its definite height, the chart is not rendered in the printed page. To keep the chart when
+  printing, give an ancestor a definite height inside <code>@media print</code>, set a numeric <code>height</code>, or
+  set <code>aspect</code>.
+</p>
 
 ## Child Components
 
