@@ -113,7 +113,19 @@ interface LabelListProps extends ZIndexable {
    * HTML elements such as `<div>` are not valid inside the chart SVG and may trigger React DOM warnings.
    * If set to a function, the function is called once for each item
    *
+   * The `viewBox` prop received by the function is optional, and is a union of the Cartesian view box
+   * (`x`, `y`, `width`, `height`) and the polar view box (`cx`, `cy`, `innerRadius`, `outerRadius`, `startAngle`, `endAngle`).
+   * Narrow it before reading chart-specific properties, for example with `'cx' in viewBox`.
+   *
    * @example <LabelList content={CustomizedLabel} />
+   *
+   * @example
+   * <LabelList content={({ viewBox }) => {
+   *   if (viewBox && 'cx' in viewBox) {
+   *     return <text x={viewBox.cx} y={viewBox.cy} />;
+   *   }
+   *   return null;
+   * }} />
    *
    * @see {@link https://recharts.github.io/en-US/examples/BarChartWithMinHeight/ Customized content of LabelList in a BarChart}
    */
