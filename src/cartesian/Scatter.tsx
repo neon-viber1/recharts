@@ -10,6 +10,7 @@ import {
   LabelListFromLabelProp,
   SetLabelListClipArea,
 } from '../component/LabelList';
+import { isEventKey } from '../util/excludeEventProps';
 import { findAllByType } from '../util/ReactUtils';
 import { Curve, CurveType, Props as CurveProps } from '../shape/Curve';
 import { ErrorBarDataItem, ErrorBarDataPointFormatter, ErrorBarDirection } from './ErrorBar';
@@ -699,6 +700,33 @@ function ScatterLabelListProvider({
   );
 }
 
+type MouseHandler = (event: React.MouseEvent<SVGGraphicsElement>) => void;
+
+/**
+ * Collects event handlers that the user set on the `Cell` belonging to this point.
+ * Cell handlers are plain DOM event handlers that receive the event only.
+ */
+function getCellEventHandlers(entry: ScatterPointItem): Record<string, (event: React.SyntheticEvent) => void> {
+  const handlers: Record<string, (event: React.SyntheticEvent) => void> = {};
+  Object.keys(entry).forEach(key => {
+    const handler: unknown = Reflect.get(entry, key);
+    if (isEventKey(key) && typeof handler === 'function') {
+      handlers[key] = (event: React.SyntheticEvent) => handler(event);
+    }
+  });
+  return handlers;
+}
+
+function withCellHandler(
+  cellHandler: ((event: React.SyntheticEvent) => void) | undefined,
+  ownHandler: MouseHandler,
+): MouseHandler {
+  return (event: React.MouseEvent<SVGGraphicsElement>) => {
+    cellHandler?.(event);
+    ownHandler(event);
+  };
+}
+
 /**
  * Individual scatter point component that subscribes to its own isActive state.
  * This avoids re-rendering all points when the active index changes —
@@ -776,6 +804,7 @@ function ScatterPoint({
     ...(baseProps.fillOpacity !== undefined && { fillOpacity: baseProps.fillOpacity }),
     ...(baseProps.strokeDasharray !== undefined && { strokeDasharray: baseProps.strokeDasharray }),
   };
+  const cellEvents = getCellEventHandlers(entry);
   const symbolProps: ScatterShapeProps = {
     ...filteredBaseProps,
     ...entryStyleOverrides,
@@ -801,10 +830,11 @@ function ScatterPoint({
     >
       <Layer
         className="recharts-scatter-symbol"
+        {...cellEvents}
         {...adaptEventsOfChild(restOfAllOtherProps, entry, index)}
-        onMouseEnter={onMouseEnterFromContext(entry, index)}
-        onMouseLeave={onMouseLeaveFromContext(entry, index)}
-        onClick={onClickFromContext(entry, index)}
+        onMouseEnter={withCellHandler(cellEvents.onMouseEnter, onMouseEnterFromContext(entry, index))}
+        onMouseLeave={withCellHandler(cellEvents.onMouseLeave, onMouseLeaveFromContext(entry, index))}
+        onClick={withCellHandler(cellEvents.onClick, onClickFromContext(entry, index))}
       >
         <ScatterSymbol option={option} {...symbolProps} />
       </Layer>
@@ -840,7 +870,7 @@ function ScatterSymbols(props: ScatterSymbolsProps) {
       <ScatterLine points={points} props={allOtherPropsWithoutId} />
       {points.map((entry: ScatterPointItem, i: number) => (
         <ScatterPoint
-          key={`symbol-${entry?.cx}-${entry?.cy}-${entry?.size}-${i}`}
+          key={`symbol-${i}`}
           entry={entry}
           // a data entry with its own fill object paints with its own definition
           paintFill={readEntryFill(entry.payload).fillObject == null ? undefined : getFillUrl(getEntryFillId(id, i))}
@@ -889,6 +919,54 @@ const defaultScatterAnimateItems: AnimationInterpolateFn<ScatterPointItem, Carte
   });
 };
 
+type ScatterAnimationInput = {
+  geometry: ReadonlyArray<readonly [number | undefined, number | undefined, number]>;
+  isAnimationActive: InternalProps['isAnimationActive'];
+  animationBegin: InternalProps['animationBegin'];
+  animationDuration: InternalProps['animationDuration'];
+  animationEasing: InternalProps['animationEasing'];
+  animationMatchBy: InternalProps['animationMatchBy'];
+  animationInterpolateFn: InternalProps['animationInterpolateFn'];
+};
+
+function isSameAnimationInput(a: ScatterAnimationInput, b: ScatterAnimationInput): boolean {
+  return (
+    a.isAnimationActive === b.isAnimationActive &&
+    a.animationBegin === b.animationBegin &&
+    a.animationDuration === b.animationDuration &&
+    a.animationEasing === b.animationEasing &&
+    a.animationMatchBy === b.animationMatchBy &&
+    a.animationInterpolateFn === b.animationInterpolateFn &&
+    a.geometry.length === b.geometry.length &&
+    a.geometry.every((g, i) => {
+      const other = b.geometry[i];
+      return other != null && g[0] === other[0] && g[1] === other[1] && g[2] === other[2];
+    })
+  );
+}
+
+/**
+ * Returns an object that keeps its identity for as long as the animation relevant inputs stay the same.
+ * Unrelated re-renders (for example a Cell that changes its fill on hover) must not restart the animation,
+ * because that remounts the symbols and detaches the DOM node under the pointer, which loses its mouseleave event.
+ */
+function useStableAnimationInput(props: InternalProps): ScatterAnimationInput {
+  const next: ScatterAnimationInput = {
+    geometry: (props.points ?? []).map(point => [point.cx, point.cy, point.size] as const),
+    isAnimationActive: props.isAnimationActive,
+    animationBegin: props.animationBegin,
+    animationDuration: props.animationDuration,
+    animationEasing: props.animationEasing,
+    animationMatchBy: props.animationMatchBy,
+    animationInterpolateFn: props.animationInterpolateFn,
+  };
+  const ref = useRef<ScatterAnimationInput>(next);
+  if (!isSameAnimationInput(ref.current, next)) {
+    ref.current = next;
+  }
+  return ref.current;
+}
+
 function SymbolsWithAnimation({
   previousPointsRef,
   props,
@@ -901,6 +979,7 @@ function SymbolsWithAnimation({
 
   const { isAnimating, handleAnimationStart, handleAnimationEnd } = useAnimationCallbacks();
   const layout = useCartesianChartLayout();
+  const animationInput = useStableAnimationInput(props);
 
   if (layout == null) return null;
 
@@ -913,7 +992,7 @@ function SymbolsWithAnimation({
       unthemedColors={props.unthemedColors}
     >
       <AnimatedItems
-        animationInput={props}
+        animationInput={animationInput}
         animationIdPrefix="recharts-scatter-"
         items={points}
         previousItemsRef={previousPointsRef}
