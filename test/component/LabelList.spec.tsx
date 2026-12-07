@@ -8,6 +8,8 @@ import {
   BarChart,
   LabelList,
   Line,
+  Pie,
+  PieChart,
   LineChart,
   Scatter,
   ScatterChart,
@@ -299,6 +301,58 @@ describe('<LabelList />', () => {
         </ScatterChart>,
       );
       expect(getLabelTexts(container)).toEqual(['2', '3', '4']);
+    });
+  });
+
+  describe('content viewBox narrowing', () => {
+    it('should expose cx and cy of the polar viewBox after narrowing with the in operator', () => {
+      const received: Array<{ cx: number; cy: number }> = [];
+      render(
+        <PieChart width={300} height={300}>
+          <Pie data={[{ v: 1 }, { v: 2 }]} dataKey="v" isAnimationActive={false}>
+            <LabelList
+              content={({ viewBox }) => {
+                if (viewBox && 'cx' in viewBox) {
+                  received.push({ cx: viewBox.cx, cy: viewBox.cy });
+                  return <text x={viewBox.cx} y={viewBox.cy} />;
+                }
+                return null;
+              }}
+            />
+          </Pie>
+        </PieChart>,
+      );
+      expect(received).toHaveLength(2);
+      received.forEach(r => {
+        expect(r.cx).toBe(150);
+        expect(r.cy).toBe(150);
+      });
+    });
+
+    it('should pass a cartesian viewBox without cx and cy to a Bar label', () => {
+      const received: unknown[] = [];
+      render(
+        <BarChart width={300} height={300} data={[{ v: 5 }, { v: 7 }]}>
+          <Bar dataKey="v" isAnimationActive={false}>
+            <LabelList
+              content={({ viewBox }) => {
+                if (viewBox == null) {
+                  return null;
+                }
+                received.push({
+                  isPolar: 'cx' in viewBox,
+                  hasXY: 'x' in viewBox && 'y' in viewBox && 'width' in viewBox && 'height' in viewBox,
+                });
+                return null;
+              }}
+            />
+          </Bar>
+        </BarChart>,
+      );
+      expect(received).toEqual([
+        { isPolar: false, hasXY: true },
+        { isPolar: false, hasXY: true },
+      ]);
     });
   });
 });
