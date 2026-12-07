@@ -210,6 +210,15 @@ export interface XAxisProps<DataPointType = any, DataValueType = any> extends Om
    * @since 3.8
    */
   niceTicks?: NiceTicksAlgorithm;
+  /**
+   * Controls the order of XAxes that have the same orientation and mirror.
+   * Axes with lower sortOrder are placed closer to the plot area.
+   * Axes with equal sortOrder are ordered by xAxisId.
+   *
+   * @defaultValue 0
+   * @since 3.11
+   */
+  sortOrder?: number;
 }
 
 /**
@@ -377,6 +386,7 @@ export const xAxisDefaultProps = {
   tickSize: defaultCartesianAxisProps.tickSize,
   type: implicitXAxis.type,
   niceTicks: implicitXAxis.niceTicks,
+  sortOrder: implicitXAxis.sortOrder,
   xAxisId: 0,
 } as const satisfies Partial<Props>;
 
@@ -415,6 +425,7 @@ const XAxisSettingsDispatcher = <DataPointType, DataValueType>(outsideProps: Pro
         type={props.type}
         unit={props.unit}
         niceTicks={props.niceTicks}
+        sortOrder={props.sortOrder}
       />
       <XAxisImpl {...props} />
     </>

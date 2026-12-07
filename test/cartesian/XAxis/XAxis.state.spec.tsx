@@ -51,6 +51,7 @@ describe('state integration', () => {
     const expectedSettings: XAxisSettings = {
       angle: 13,
       minTickGap: 9,
+      sortOrder: 0,
       tick: false,
       tickFormatter: fakeTickFormatter,
       interval: 7,
@@ -98,6 +99,7 @@ describe('state integration', () => {
     const expectedSettings1: XAxisSettings = {
       angle: 0,
       minTickGap: 5,
+      sortOrder: 0,
       tick: true,
       tickFormatter: undefined,
       interval: 'preserveEnd',
@@ -143,6 +145,7 @@ describe('state integration', () => {
       foo: {
         angle: 0,
         minTickGap: 5,
+        sortOrder: 0,
         tick: true,
         tickFormatter: undefined,
         interval: 'preserveEnd',
@@ -173,6 +176,7 @@ describe('state integration', () => {
       bar: {
         angle: 0,
         minTickGap: 5,
+        sortOrder: 0,
         tick: true,
         tickFormatter: undefined,
         interval: 'preserveEnd',
@@ -212,6 +216,7 @@ describe('state integration', () => {
     const expectedSettings3: XAxisSettings = {
       angle: 0,
       minTickGap: 5,
+      sortOrder: 0,
       tick: true,
       tickFormatter: undefined,
       interval: 'preserveEnd',
@@ -304,6 +309,7 @@ describe('state integration', () => {
     const expectedSettings: XAxisSettings = {
       angle: 0,
       minTickGap: 5,
+      sortOrder: 0,
       tick: true,
       tickFormatter: undefined,
       interval: 'preserveEnd',

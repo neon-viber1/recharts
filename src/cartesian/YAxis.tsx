@@ -220,6 +220,15 @@ export interface YAxisProps<DataPointType = any, DataValueType = any> extends Om
    * @since 3.8
    */
   niceTicks?: NiceTicksAlgorithm;
+  /**
+   * Controls the order of YAxes that have the same orientation and mirror.
+   * Axes with lower sortOrder are placed closer to the plot area.
+   * Axes with equal sortOrder are ordered by yAxisId.
+   *
+   * @defaultValue 0
+   * @since 3.11
+   */
+  sortOrder?: number;
 }
 
 /**
@@ -394,6 +403,7 @@ export const yAxisDefaultProps = {
   tickSize: defaultCartesianAxisProps.tickSize,
   type: implicitYAxis.type,
   niceTicks: implicitYAxis.niceTicks,
+  sortOrder: implicitYAxis.sortOrder,
   width: implicitYAxis.width,
   yAxisId: 0,
 } as const satisfies Partial<Props>;
@@ -433,6 +443,7 @@ const YAxisSettingsDispatcher = <DataPointType, DataValueType>(outsideProps: Pro
         tick={props.tick}
         tickFormatter={props.tickFormatter}
         niceTicks={props.niceTicks}
+        sortOrder={props.sortOrder}
       />
       <YAxisImpl {...props} />
     </>

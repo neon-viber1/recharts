@@ -140,6 +140,13 @@ export type CartesianAxisSettings = BaseCartesianAxis &
     angle: number;
     hide: boolean;
     tickFormatter: TickFormatter | undefined;
+    /**
+     * Orders axes that share the same orientation and mirror. Lower values are placed closer to the plot area.
+     * Ties are broken by axis id.
+     *
+     * @defaultValue 0
+     */
+    sortOrder: number;
   };
 
 export type XAxisHeight = number | 'auto';

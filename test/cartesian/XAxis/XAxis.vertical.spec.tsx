@@ -198,6 +198,7 @@ describe('<XAxis />', () => {
       const expectedSettings: XAxisSettings = {
         angle: 0,
         minTickGap: 5,
+        sortOrder: 0,
         tick: true,
         tickFormatter: undefined,
         interval: 'preserveEnd',

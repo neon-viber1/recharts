@@ -24,6 +24,7 @@ describe('cartesianAxisSlice', () => {
       interval: 'preserveEnd',
       mirror: false,
       minTickGap: 5,
+      sortOrder: 0,
       angle: 0,
       hide: false,
       tickFormatter: undefined,
