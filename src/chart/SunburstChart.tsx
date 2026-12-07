@@ -111,6 +111,11 @@ export interface SunburstChartProps extends EventThrottlingProps {
    *
    * This is similar to ResponsiveContainer but without the need for an extra wrapper component.
    * The `responsive` prop also uses standard CSS sizing rules, instead of custom resolution logic (like ResponsiveContainer does).
+   *
+   * The chart grows and shrinks horizontally with its container in block, flex and grid layouts.
+   * Vertically, standard CSS rules apply: a chart with `style={{ height: '100%' }}` inside a flex column
+   * can only shrink below its current height if the flex item that holds the chart has `min-height: 0`
+   * (or an `overflow` other than `visible`). Without it, the browser keeps the item at the height of its content.
    * @default false
    */
   responsive?: boolean;
