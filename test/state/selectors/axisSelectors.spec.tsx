@@ -4,8 +4,13 @@ import { act, render } from '@testing-library/react';
 import { generateMockData } from '@recharts/devtools';
 import {
   BaseAxisWithScale,
+  compareAxisSortOrder,
+  implicitXAxis,
+  implicitYAxis,
   mergeDomains,
   selectAllAppliedValues,
+  selectAllXAxesOffsetSteps,
+  selectAllYAxesOffsetSteps,
   selectAllErrorBarSettings,
   selectAxisDomain,
   selectAxisDomainIncludingNiceTicks,
@@ -44,7 +49,7 @@ import {
 import { misbehavedData, PageData } from '../../_data';
 import { ExpectAxisDomain, expectXAxisTicks } from '../../helper/expectAxisTicks';
 import { addCartesianGraphicalItem } from '../../../src/state/graphicalItemsSlice';
-import { defaultAxisId, XAxisSettings } from '../../../src/state/cartesianAxisSlice';
+import { addXAxis, addYAxis, defaultAxisId, XAxisSettings } from '../../../src/state/cartesianAxisSlice';
 import { AxisDomain } from '../../../src/util/types';
 import { ChartData } from '../../../src/state/chartDataSlice';
 import {
@@ -2366,6 +2371,7 @@ describe('selectAxisWithScale', () => {
       reversed: false,
       niceTicks: 'auto',
       scale: expect.toBeRechartsScale({ domain: [0, 1, 2, 3, 4, 5], range: [5, 95] }),
+      sortOrder: 0,
       tick: true,
       tickCount: 5,
       tickFormatter: undefined,
@@ -2417,6 +2423,7 @@ describe('selectAxisWithScale', () => {
           domain: ['Page A', 'Page B', 'Page C', 'Page D', 'Page E', 'Page F'],
           range: [65, 95],
         }),
+        sortOrder: 0,
         tick: true,
         tickCount: 5,
         tickFormatter: undefined,
@@ -2469,6 +2476,7 @@ describe('selectAxisWithScale', () => {
         reversed: false,
         niceTicks: 'auto',
         scale: expect.toBeRechartsScale({ domain: [0, 10000], range: [5, 65] }),
+        sortOrder: 0,
         tick: true,
         tickCount: 5,
         tickFormatter: undefined,
@@ -2544,6 +2552,7 @@ describe('selectAxisWithScale', () => {
       includeHidden: false,
       interval: 'preserveEnd',
       minTickGap: 5,
+      sortOrder: 0,
       mirror: false,
       name: undefined,
       orientation: 'bottom',
@@ -2591,6 +2600,7 @@ describe('selectAxisWithScale', () => {
       reversed: false,
       niceTicks: 'auto',
       scale: expect.toBeRechartsScale({ domain: [0, 400], range: [5, 65] }),
+      sortOrder: 0,
       tick: true,
       tickCount: 5,
       tickFormatter: undefined,
@@ -2640,5 +2650,71 @@ describe('selectXAxisSettings', () => {
     selectXAxisSettings(state, 'foo');
     const result4 = selectXAxisSettings(state, defaultAxisId);
     expect(result1).toBe(result4);
+  });
+});
+
+describe('compareAxisSortOrder', () => {
+  const axis = (id: string | number, sortOrder: number) => ({ ...implicitYAxis, id, sortOrder });
+
+  it('orders by sortOrder ascending', () => {
+    expect(compareAxisSortOrder(axis('a', 1), axis('b', 2))).toBeLessThan(0);
+    expect(compareAxisSortOrder(axis('a', 2), axis('b', 1))).toBeGreaterThan(0);
+  });
+
+  it('prefers sortOrder over id', () => {
+    expect(compareAxisSortOrder(axis('z', 0), axis('a', 1))).toBeLessThan(0);
+  });
+
+  it('falls back to string ids on ties', () => {
+    expect(compareAxisSortOrder(axis('abc', 3), axis('def', 3))).toBe(-1);
+    expect(compareAxisSortOrder(axis('def', 3), axis('abc', 3))).toBe(1);
+    expect(compareAxisSortOrder(axis('abc', 3), axis('abc', 3))).toBe(0);
+  });
+
+  it('falls back to numeric ids on ties', () => {
+    expect(compareAxisSortOrder(axis(1, 0), axis(2, 0))).toBe(-1);
+    expect(compareAxisSortOrder(axis(2, 0), axis(1, 0))).toBe(1);
+  });
+
+  it('handles negative values', () => {
+    expect(compareAxisSortOrder(axis('b', -5), axis('a', 0))).toBeLessThan(0);
+    expect(compareAxisSortOrder(axis('a', -1), axis('b', -2))).toBeGreaterThan(0);
+  });
+
+  it('treats non-finite and missing values as 0', () => {
+    expect(compareAxisSortOrder(axis('b', NaN), axis('a', 0))).toBe(1);
+    expect(compareAxisSortOrder(axis('b', Infinity), axis('a', 0))).toBe(1);
+    expect(compareAxisSortOrder(axis('a', -Infinity), axis('b', 0))).toBe(-1);
+    expect(compareAxisSortOrder(axis('a', NaN), axis('b', -1))).toBeGreaterThan(0);
+  });
+});
+
+describe('axis offset steps with sortOrder', () => {
+  it('places Y axes of the same orientation by sortOrder, then by id', () => {
+    const store = createRechartsStore();
+    store.dispatch(addYAxis({ ...implicitYAxis, id: 'abc', width: 40, sortOrder: 1 }));
+    store.dispatch(addYAxis({ ...implicitYAxis, id: 'def', width: 40, sortOrder: 0 }));
+    store.dispatch(addYAxis({ ...implicitYAxis, id: 'ghi', width: 40, sortOrder: 0 }));
+    const steps = selectAllYAxesOffsetSteps(store.getState(), 'left', false);
+    expect(Object.keys(steps).sort()).toEqual(['abc', 'def', 'ghi']);
+    // def is closest to the plot (largest x), then ghi, then abc
+    expect(steps.def).toBeGreaterThan(steps.ghi);
+    expect(steps.ghi).toBeGreaterThan(steps.abc);
+  });
+
+  it('keeps id order when sortOrder is not set', () => {
+    const store = createRechartsStore();
+    store.dispatch(addYAxis({ ...implicitYAxis, id: 'def', width: 40 }));
+    store.dispatch(addYAxis({ ...implicitYAxis, id: 'abc', width: 40 }));
+    const steps = selectAllYAxesOffsetSteps(store.getState(), 'left', false);
+    expect(steps.abc).toBeGreaterThan(steps.def);
+  });
+
+  it('places X axes of the same orientation by sortOrder, then by id', () => {
+    const store = createRechartsStore();
+    store.dispatch(addXAxis({ ...implicitXAxis, id: 'a', height: 30, sortOrder: 1 }));
+    store.dispatch(addXAxis({ ...implicitXAxis, id: 'b', height: 30, sortOrder: 0 }));
+    const steps = selectAllXAxesOffsetSteps(store.getState(), 'bottom', false);
+    expect(steps.b).toBeLessThan(steps.a);
   });
 });

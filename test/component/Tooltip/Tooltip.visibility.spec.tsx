@@ -1546,6 +1546,7 @@ describe('Tooltip visibility', () => {
           niceTicks: 'auto',
           scale: 'auto',
           tick: true,
+          sortOrder: 0,
           tickCount: 5,
           tickFormatter: undefined,
           ticks: undefined,

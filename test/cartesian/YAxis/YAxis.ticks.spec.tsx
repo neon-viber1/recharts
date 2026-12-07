@@ -35,6 +35,7 @@ const defaultExpectedYAxisSettings: RenderableAxisSettings = {
   includeHidden: false,
   interval: 'preserveEnd',
   minTickGap: 5,
+  sortOrder: 0,
   mirror: false,
   name: undefined,
   orientation: 'left',

@@ -989,6 +989,7 @@ describe('<YAxis />', () => {
       const expectedSettings: YAxisSettings = {
         angle: 17,
         minTickGap: 8,
+        sortOrder: 0,
         tick: false,
         tickFormatter: fakeTickFormatter,
         interval: 9,
@@ -1036,6 +1037,7 @@ describe('<YAxis />', () => {
       const expectedSettings1: YAxisSettings = {
         angle: 0,
         minTickGap: 5,
+        sortOrder: 0,
         tick: true,
         tickFormatter: undefined,
         interval: 'preserveEnd',
@@ -1081,6 +1083,7 @@ describe('<YAxis />', () => {
         foo: {
           angle: 0,
           minTickGap: 5,
+          sortOrder: 0,
           tick: true,
           tickFormatter: undefined,
           interval: 'preserveEnd',
@@ -1111,6 +1114,7 @@ describe('<YAxis />', () => {
         bar: {
           angle: 0,
           minTickGap: 5,
+          sortOrder: 0,
           tick: true,
           tickFormatter: undefined,
           interval: 'preserveEnd',
@@ -1150,6 +1154,7 @@ describe('<YAxis />', () => {
       const expectedSettings3: YAxisSettings = {
         angle: 0,
         minTickGap: 5,
+        sortOrder: 0,
         tick: true,
         tickFormatter: undefined,
         interval: 'preserveEnd',

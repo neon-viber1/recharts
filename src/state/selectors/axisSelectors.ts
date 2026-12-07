@@ -123,6 +123,7 @@ export const implicitXAxis: XAxisSettings = {
   includeHidden: false,
   interval: 'preserveEnd',
   minTickGap: 5,
+  sortOrder: 0,
   mirror: false,
   name: undefined,
   orientation: 'bottom',
@@ -167,6 +168,7 @@ export const implicitYAxis: YAxisSettings = {
   includeHidden: false,
   interval: 'preserveEnd',
   minTickGap: 5,
+  sortOrder: 0,
   mirror: false,
   name: undefined,
   orientation: 'left',
@@ -1810,6 +1812,22 @@ function compareIds(a: CartesianAxisSettings, b: CartesianAxisSettings) {
   return 0;
 }
 
+function normalizeSortOrder(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Compares axes by their `sortOrder` ascending, then by id.
+ * Non-finite or missing sortOrder is treated as 0.
+ */
+export function compareAxisSortOrder(a: CartesianAxisSettings, b: CartesianAxisSettings): number {
+  const diff = normalizeSortOrder(a.sortOrder) - normalizeSortOrder(b.sortOrder);
+  if (diff !== 0) {
+    return diff;
+  }
+  return compareIds(a, b);
+}
+
 const pickAxisOrientation = <T>(_state: RechartsRootState, orientation: T): T => orientation;
 
 const pickMirror = (_state: RechartsRootState, _orientation: unknown, mirror: boolean): boolean => mirror;
@@ -1826,7 +1844,7 @@ const selectAllXAxesWithOffsetType: (
     allAxes
       .filter(axis => axis.orientation === orientation)
       .filter(axis => axis.mirror === mirror)
-      .sort(compareIds),
+      .sort(compareAxisSortOrder),
 );
 
 const selectAllYAxesWithOffsetType: (
@@ -1841,7 +1859,7 @@ const selectAllYAxesWithOffsetType: (
     allAxes
       .filter(axis => axis.orientation === orientation)
       .filter(axis => axis.mirror === mirror)
-      .sort(compareIds),
+      .sort(compareAxisSortOrder),
 );
 
 const getXAxisSize = (offset: ChartOffsetInternal, axisSettings: XAxisSettings): Size => {
